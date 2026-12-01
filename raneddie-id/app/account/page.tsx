@@ -135,12 +135,12 @@ export default function AccountCenterPage() {
     setNotice(null);
     try {
       const setup = await createTotp();
-      if (!setup?.uri || !setup.secret) throw new Error("Clerk did not return authenticator setup details.");
+      if (!setup?.uri || !setup.secret) throw new Error("Authenticator setup details were not returned.");
       setTotpUri(setup.uri);
       setTotpSecret(setup.secret);
       setNotice({ tone: "success", message: "Add this account to your authenticator app, then enter the six-digit code." });
     } catch (error) {
-      setNotice({ tone: "error", message: friendly(error, "Authenticator setup is unavailable. Check the Clerk instance settings and plan.") });
+      setNotice({ tone: "error", message: friendly(error, "Authenticator setup is unavailable. Please try again later.") });
     } finally {
       setTotpBusy(false);
     }
@@ -242,7 +242,7 @@ export default function AccountCenterPage() {
       setNotice({ tone: "success", message: "Your profile was updated in RanEddie ID." });
       setProfileReady(false);
     } catch (error) {
-      const message = friendly(error, "Clerk could not update your profile. Please try again.");
+      const message = friendly(error, "We could not update your profile. Please try again.");
       setNotice({ tone: "error", message });
     } finally {
       setSaving(false);
@@ -302,7 +302,7 @@ export default function AccountCenterPage() {
     setNotice(null);
     try {
       const createdAddress = await createEmailAddress(newEmail.trim());
-      if (!createdAddress) throw new Error("Clerk did not create the new email address.");
+      if (!createdAddress) throw new Error("The new email address could not be added.");
       await user.reload();
       const address = user.emailAddresses.find((item) => item.id === createdAddress.id);
       if (!address) throw new Error("The new email address could not be loaded.");
@@ -389,7 +389,7 @@ export default function AccountCenterPage() {
             ))}
           </nav>
           <div className="account-sidebar-footer">
-            <div className="account-secure-indicator"><span /> Identity protected by Clerk</div>
+            <div className="account-secure-indicator"><span /> Identity protected by RanEddie ID</div>
             <button onClick={() => signOut({ redirectUrl: "/" })} className="account-signout">↗ Sign out</button>
           </div>
         </aside>
@@ -447,7 +447,7 @@ export default function AccountCenterPage() {
 
           {section === "profile" && (
             <div className="account-panel account-panel-large">
-              <div className="account-panel-heading"><div><span className="account-overline">PROFILE SETTINGS</span><h3>Personal information</h3><p>Changes are saved directly to your Clerk identity.</p></div></div>
+              <div className="account-panel-heading"><div><span className="account-overline">PROFILE SETTINGS</span><h3>Personal information</h3><p>Changes are saved directly to your RanEddie ID.</p></div></div>
               <div className="account-photo-row">
                 <div className="account-avatar account-avatar-large">{user.hasImage ? <img src={user.imageUrl} alt="Profile" /> : initials(user.firstName, user.lastName, user.username, primaryEmail)}</div>
                 <div><b>Profile photo</b><p>JPG, PNG or WebP. Maximum 5 MB.</p><button className="account-secondary-btn" onClick={() => fileRef.current?.click()} disabled={saving}>Upload new photo</button><input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={uploadAvatar} /></div>
@@ -456,7 +456,7 @@ export default function AccountCenterPage() {
                 <div className="account-form-grid">
                   <label>First name<input value={profileReady ? firstName : user.firstName ?? ""} onFocus={() => !profileReady && openSection("profile")} onChange={(e) => setFirstName(e.target.value)} placeholder="First name" /></label>
                   <label>Last name<input value={profileReady ? lastName : user.lastName ?? ""} onChange={(e) => setLastName(e.target.value)} placeholder="Last name" /></label>
-                  <label className="account-form-full">Username<input value={profileReady ? username : user.username ?? ""} onChange={(e) => setUsername(e.target.value)} placeholder="Your username" minLength={4} maxLength={20} /><small>Username availability and enabled fields are validated by Clerk.</small></label>
+                  <label className="account-form-full">Username<input value={profileReady ? username : user.username ?? ""} onChange={(e) => setUsername(e.target.value)} placeholder="Your username" minLength={4} maxLength={20} /><small>Username availability and enabled fields are checked when you save.</small></label>
                   <label className="account-form-full">Primary email<div className="account-readonly-field"><span>{primaryEmail || "No email address"}</span><span className={emailVerified ? "account-verified" : "account-pending"}>{emailVerified ? "Verified" : "Unverified"}</span></div></label>
                 </div>
                 <div className="account-form-actions"><button type="button" className="account-secondary-btn" onClick={() => { setFirstName(user.firstName ?? ""); setLastName(user.lastName ?? ""); setUsername(user.username ?? ""); setProfileReady(true); }}>Reset</button><button className="account-primary-btn" type="submit" disabled={saving}>{saving ? "Saving…" : "Save changes"}</button></div>
@@ -482,7 +482,7 @@ export default function AccountCenterPage() {
           {section === "security" && (
             <div className="account-stack">
               <div className="account-panel">
-                <div className="account-panel-heading"><div><span className="account-overline">PASSWORD</span><h3>Update your password</h3><p>Your password is managed securely by Clerk.</p></div><span className="account-security-icon">◇</span></div>
+                <div className="account-panel-heading"><div><span className="account-overline">PASSWORD</span><h3>Update your password</h3><p>Your password is stored securely and never shown.</p></div><span className="account-security-icon">◇</span></div>
                 <form className="account-form" onSubmit={changePassword}>
                   <label>Current password<input type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required /></label>
                   <label>New password<input type="password" autoComplete="new-password" minLength={PASSWORD_MIN_LENGTH} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required /></label>
@@ -508,7 +508,7 @@ export default function AccountCenterPage() {
               </div>
               <div className="account-panel">
                 <div className="account-panel-heading"><div><span className="account-overline">ACTIVE DEVICES</span><h3>Sessions and devices</h3><p>Review active sign-ins and revoke sessions you no longer recognize.</p></div><span className="account-verified">{sessions.length} active</span></div>
-                {sessionsLoading ? <p className="account-muted-paragraph">Loading your active sessions…</p> : sessions.length === 0 ? <p className="account-muted-paragraph">No active sessions were returned by Clerk.</p> : (
+                {sessionsLoading ? <p className="account-muted-paragraph">Loading your active sessions…</p> : sessions.length === 0 ? <p className="account-muted-paragraph">No active sessions found.</p> : (
                   <div className="account-session-list">
                     {sessions.map((item) => {
                       const activity = item.latestActivity;
@@ -526,7 +526,7 @@ export default function AccountCenterPage() {
 
           {section === "products" && (
             <div className="account-panel">
-              <div className="account-panel-heading"><div><span className="account-overline">RANEDDIE ECOSYSTEM</span><h3>Connected products</h3><p>Connection status is read from your private Clerk account metadata.</p></div></div>
+              <div className="account-panel-heading"><div><span className="account-overline">RANEDDIE ECOSYSTEM</span><h3>Connected products</h3><p>Connection status is read from your private account data.</p></div></div>
               <div className="account-product-list">
                 <div className="account-product-row"><div className="account-product-icon">R</div><div className="account-product-copy"><b>RanEddie ID</b><small>Central identity provider</small></div><span className="account-verified">Active</span></div>
                 <div className="account-product-row"><div className="account-product-icon">S</div><div className="account-product-copy"><b>Snake Brawl</b><small>Game account and cloud-save connection</small></div>{connectedProducts.snakebrawl ? <><span className="account-verified">Connected</span><button className="account-text-action" disabled={disconnecting === "snakebrawl"} onClick={() => disconnectProduct("snakebrawl")}>{disconnecting === "snakebrawl" ? "Disconnecting…" : "Disconnect"}</button></> : <span className="account-pending">{productsLoading ? "Checking…" : "Not connected"}</span>}</div>
@@ -544,9 +544,9 @@ export default function AccountCenterPage() {
           {section === "privacy" && (
             <div className="account-panel">
               <div className="account-panel-heading"><div><span className="account-overline">DATA & PRIVACY</span><h3>Your account data</h3><p>Understand what is managed by your identity provider.</p></div></div>
-              <div className="account-security-row"><div><b>Identity data</b><p>Your name, username, email and profile photo are stored in Clerk.</p></div><span className="account-verified">Clerk</span></div>
+              <div className="account-security-row"><div><b>Identity data</b><p>Your name, username, email and profile photo are stored securely.</p></div><span className="account-verified">Protected</span></div>
               <div className="account-security-row"><div><b>Account identifier</b><p className="account-mono">{user.id}</p></div><button className="account-text-action" onClick={() => navigator.clipboard?.writeText(user.id)}>Copy ID</button></div>
-              <div className="account-security-row"><div><b>Account deletion</b><p>{user.deleteSelfEnabled ? "Your Clerk instance allows self-service account deletion." : "Self-service deletion is not currently enabled in the Clerk instance."}</p></div><span className="account-pending">{user.deleteSelfEnabled ? "Available" : "Not enabled"}</span></div>
+              <div className="account-security-row"><div><b>Account deletion</b><p>{user.deleteSelfEnabled ? "You can delete your account yourself." : "Self-service deletion is not available yet."}</p></div><span className="account-pending">{user.deleteSelfEnabled ? "Available" : "Not enabled"}</span></div>
               {user.deleteSelfEnabled && <button className="account-danger-btn" onClick={async () => { if (window.confirm("Permanently delete your RanEddie ID? This action cannot be undone.")) { try { await deleteAccount(); window.location.assign("/"); } catch (error) { setNotice({ tone: "error", message: friendly(error, "Your account could not be deleted.") }); } } }}>Delete my account</button>}
             </div>
           )}

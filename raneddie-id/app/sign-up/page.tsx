@@ -465,7 +465,7 @@ function SignUp() {
               <span className="block text-[15px] font-semibold text-ink">
                 {human === "ok" ? "You're verified" : human === "checking" ? "Verifying…" : "I'm not a robot"}
               </span>
-              <span className="block text-xs text-muted">Protected by Clerk bot protection</span>
+              <span className="block text-xs text-muted">Protected by bot protection</span>
             </span>
             <ShieldIcon className={`h-7 w-7 ${human === "ok" ? "text-emerald-500" : "text-brand-500"}`} />
           </button>
