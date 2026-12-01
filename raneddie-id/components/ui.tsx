@@ -25,7 +25,7 @@ export function AuthShell({ children, wide = false }: { children: ReactNode; wid
         <Link href="/privacy" className="hover:text-white/80">Privacy</Link>
         <Link href="/terms" className="hover:text-white/80">Terms</Link>
         <span className="flex items-center gap-1">
-          <LockIcon className="h-3 w-3" /> Secured by Clerk
+          <LockIcon className="h-3 w-3" /> Secured by RanEddie ID
         </span>
       </footer>
     </main>
