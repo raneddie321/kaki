@@ -1,10 +1,10 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { json, type PrivateMeta } from "@/lib/game-auth";
 
-type AppId = "snakebrawl" | "fizzapp" | "floppy";
+type AppId = "snakebrawl" | "fizzapp" | "floppy" | "authenticator";
 
 function isAppId(value: unknown): value is AppId {
-  return value === "snakebrawl" || value === "fizzapp" || value === "floppy";
+  return value === "snakebrawl" || value === "fizzapp" || value === "floppy" || value === "authenticator";
 }
 
 export async function GET() {
@@ -21,6 +21,7 @@ export async function GET() {
     products: {
       snakebrawl: connectedProducts.snakebrawl?.connectedAt ?? null,
       fizzapp: connectedProducts.fizzapp?.connectedAt ?? null,
+      authenticator: connectedProducts.authenticator?.connectedAt ?? null,
       floppy: connectedProducts.floppy?.connectedAt ?? null,
     },
   });
