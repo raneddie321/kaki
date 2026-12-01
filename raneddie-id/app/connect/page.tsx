@@ -1,7 +1,7 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { Alert, AuthShell, Button, CheckIcon, Heading, LinkButton, ShieldIcon, Spinner } from "@/components/ui";
 
@@ -11,10 +11,12 @@ import { Alert, AuthShell, Button, CheckIcon, Heading, LinkButton, ShieldIcon, S
  * loopback: desktop games run a tiny server on this computer and pass its port; the player comes back to
  * http://127.0.0.1:<port>/callback, which only that game on this computer can receive.
  */
-const GAMES: Record<string, { name: string; returnUrl?: string; loopback?: true }> = {
+const GAMES: Record<string, { name: string; returnUrl?: string; loopback?: true; app?: true }> = {
   snakebrawl: { name: "Snake Brawl", returnUrl: "snakebrawl://raneddie" },
   fizzapp: { name: "Fizz App", returnUrl: "fizzapp://raneddie" },
   floppy: { name: "Floppy", loopback: true },
+  // app: not a game, so the page talks about signing in rather than saving progress
+  authenticator: { name: "RanEddie Authentication", returnUrl: "raneddieauth://raneddie", app: true },
 };
 
 /**
@@ -38,6 +40,9 @@ function Connect() {
   const returnUrl = game?.loopback ? (port >= 1024 && port <= 65535 ? `http://127.0.0.1:${port}/callback` : "") : game?.returnUrl ?? "";
   const valid = !!game && !!returnUrl && /^[A-Za-z0-9_-]{8,64}$/.test(state) && /^[A-Za-z0-9_-]{43,128}$/.test(challenge);
   const here = `/connect?${params.toString()}`;
+  // Apps (not games) come straight back after sign-in or sign-up: the sign-in links add auto=1.
+  const autoReturn = !!game?.app && params.get("auto") === "1";
+  const autoStarted = useRef(false);
 
   async function approve() {
     setBusy(true);
@@ -59,6 +64,14 @@ function Connect() {
     }
     setBusy(false);
   }
+
+  useEffect(() => {
+    if (valid && autoReturn && isLoaded && isSignedIn && !autoStarted.current) {
+      autoStarted.current = true;
+      void approve();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [valid, autoReturn, isLoaded, isSignedIn]);
 
   if (!valid) {
     return (
@@ -88,7 +101,10 @@ function Connect() {
           <div className="rid-pop mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-emerald-500 text-white">
             <CheckIcon className="h-8 w-8" />
           </div>
-          <Heading title="Connected!" subtitle={`Go back to ${game.name} to finish. Your progress will be saved to your RanEddie ID.`} />
+          <Heading
+            title={game.app ? "You're signed in!" : "Connected!"}
+            subtitle={game.app ? `Go back to ${game.name}. If it didn't open by itself, tap the button.` : `Go back to ${game.name} to finish. Your progress will be saved to your RanEddie ID.`}
+          />
           <a
             href={returnLink}
             className="rid-btn-primary inline-flex h-12 w-full items-center justify-center rounded-xl text-[15px] font-semibold text-white"
@@ -100,7 +116,7 @@ function Connect() {
     );
   }
 
-  const redirect = encodeURIComponent(here);
+  const redirect = encodeURIComponent(game.app ? `${here}&auto=1` : here);
   return (
     <AuthShell>
       <div className="rid-step">
@@ -109,7 +125,7 @@ function Connect() {
             <ShieldIcon className="h-7 w-7" />
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Connect a game</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">{game.app ? "Sign in to an app" : "Connect a game"}</p>
             <p className="font-display text-lg font-bold text-ink">{game.name}</p>
           </div>
         </div>
@@ -117,8 +133,8 @@ function Connect() {
         {!isSignedIn ? (
           <>
             <Heading
-              title="Save your progress"
-              subtitle={`Sign in or create a RanEddie ID to keep your ${game.name} progress safe and play on any device.`}
+              title={game.app ? `Sign in to ${game.name}` : "Save your progress"}
+              subtitle={game.app ? `Use your RanEddie ID. You'll go straight back to ${game.name}.` : `Sign in or create a RanEddie ID to keep your ${game.name} progress safe and play on any device.`}
             />
             <div className="space-y-3">
               <LinkButton href={`/sign-up?redirect_url=${redirect}`}>Create a RanEddie ID</LinkButton>
@@ -130,8 +146,8 @@ function Connect() {
         ) : (
           <>
             <Heading
-              title={`Connect ${game.name}?`}
-              subtitle={`${game.name} will save your progress to this RanEddie ID, so you can continue on any device.`}
+              title={game.app ? `Sign in to ${game.name}?` : `Connect ${game.name}?`}
+              subtitle={game.app ? `${game.name} will use this RanEddie ID.` : `${game.name} will save your progress to this RanEddie ID, so you can continue on any device.`}
             />
             {error && <Alert>{error}</Alert>}
             <div className="mb-5 flex items-center gap-3 rounded-xl border border-line bg-field px-4 py-3">
@@ -143,8 +159,8 @@ function Connect() {
                 <p className="truncate text-sm text-muted">{user.primaryEmailAddress?.emailAddress}</p>
               </div>
             </div>
-            <Button type="button" loading={busy} onClick={approve}>
-              Connect
+            <Button type="button" loading={busy || (autoReturn && !error)} onClick={approve}>
+              {game.app ? "Continue" : "Connect"}
             </Button>
             <button
               type="button"
