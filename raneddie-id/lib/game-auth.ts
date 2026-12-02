@@ -8,6 +8,9 @@ export type PrivateMeta = {
   snakeBrawlSaveAt?: number;
   fizzappSave?: string;
   fizzappSaveAt?: number;
+  /** RanEddie Authentication: the encrypted account list (see lib/vault.ts) */
+  authenticatorVault?: string;
+  authenticatorVaultAt?: number;
   connectedProducts?: Partial<Record<"snakebrawl" | "fizzapp" | "floppy" | "authenticator", { version: number; connectedAt: number | null }>>;
 };
 
@@ -24,7 +27,7 @@ export async function gameUser(req: Request) {
       ? meta.connectedProducts?.[tok.app]?.version === tok.v && !!meta.connectedProducts?.[tok.app]?.connectedAt
       : (meta.gameTokenVersion ?? 0) === tok.v;
     if (!validProductToken || user.banned || user.locked) return null;
-    return { client, user, meta };
+    return { client, user, meta, app: tok.app };
   } catch {
     return null;
   }
