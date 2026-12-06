@@ -431,3 +431,11 @@ body {
 .billing-sub-price { text-align:right; white-space:nowrap; }
 .billing-sub-price b { font-size:14px; } .billing-sub-price small { color:#8794a8; font-size:11px; }
 @media (max-width:700px) { .billing-sub { grid-template-columns:42px 1fr auto; } .billing-sub-price { display:none; } .billing-sub .account-pending, .billing-sub .account-verified { display:none; } }
+
+/* RanEddie-styled security check (replaces Clerk's reverification modal) */
+.account-reverify-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: rgba(8, 12, 28, 0.55); backdrop-filter: blur(4px); }
+.account-reverify { position: relative; width: 100%; max-width: 420px; margin: 0; }
+.account-reverify h3 { margin: 6px 0 4px; }
+.account-reverify-close { position: absolute; top: 12px; right: 14px; border: 0; background: none; font-size: 24px; line-height: 1; cursor: pointer; color: inherit; opacity: 0.6; }
+.account-reverify-close:hover { opacity: 1; }
+.account-reverify-error { color: #dc2626; font-size: 14px; margin: 0; }

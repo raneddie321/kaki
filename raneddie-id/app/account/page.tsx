@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useClerk, useReverification, useSession, useUser } from "@clerk/nextjs";
+import { ReverifyDialog, type ReverifyRequest } from "@/components/reverify-dialog";
 import { PASSWORD_MIN_LENGTH, clerkError } from "@/lib/auth-helpers";
 import BillingCenter from "@/components/billing-center";
 
@@ -47,18 +48,20 @@ export default function AccountCenterPage() {
   const { isLoaded, isSignedIn, user } = useUser();
   const { signOut } = useClerk();
   const { session: currentSession } = useSession();
-  const createEmailAddress = useReverification((email: string) => user?.createEmailAddress({ email }));
-  const setPrimaryEmailAddress = useReverification((id: string) => user?.update({ primaryEmailAddressId: id }));
-  const createTotp = useReverification(() => user?.createTOTP());
-  const verifyTotp = useReverification((code: string) => user?.verifyTOTP({ code }));
-  const disableTotp = useReverification(() => user?.disableTOTP());
+  const [reverify, setReverify] = useState<ReverifyRequest | null>(null);
+  const rv = { onNeedsReverification: ({ complete, cancel }: ReverifyRequest) => setReverify({ complete, cancel }) };
+  const createEmailAddress = useReverification((email: string) => user?.createEmailAddress({ email }), rv);
+  const setPrimaryEmailAddress = useReverification((id: string) => user?.update({ primaryEmailAddressId: id }), rv);
+  const createTotp = useReverification(() => user?.createTOTP(), rv);
+  const verifyTotp = useReverification((code: string) => user?.verifyTOTP({ code }), rv);
+  const disableTotp = useReverification(() => user?.disableTOTP(), rv);
   // Clerk asks for a fresh check (password or email code) before sensitive changes; these show that prompt
   // instead of failing with "You need to provide additional verification".
-  const updateProfile = useReverification((fields: { firstName?: string; lastName?: string; username?: string }) => user?.update(fields));
-  const setProfileImage = useReverification((file: File) => user?.setProfileImage({ file }));
-  const updatePassword = useReverification((args: { currentPassword: string; newPassword: string; signOutOfOtherSessions: boolean }) => user?.updatePassword(args));
-  const revokeSession = useReverification((target: { revoke: () => Promise<unknown> }) => target.revoke());
-  const deleteAccount = useReverification(() => user?.delete());
+  const updateProfile = useReverification((fields: { firstName?: string; lastName?: string; username?: string }) => user?.update(fields), rv);
+  const setProfileImage = useReverification((file: File) => user?.setProfileImage({ file }), rv);
+  const updatePassword = useReverification((args: { currentPassword: string; newPassword: string; signOutOfOtherSessions: boolean }) => user?.updatePassword(args), rv);
+  const revokeSession = useReverification((target: { revoke: () => Promise<unknown> }) => target.revoke(), rv);
+  const deleteAccount = useReverification(() => user?.delete(), rv);
   const [section, setSection] = useState<Section>("overview");
   const [mobileNav, setMobileNav] = useState(false);
   const [firstName, setFirstName] = useState("");
@@ -360,6 +363,7 @@ export default function AccountCenterPage() {
 
   return (
     <main className="account-shell">
+      <ReverifyDialog request={reverify} onClose={() => setReverify(null)} />
       <header className="account-topbar">
         <Link href="/" className="account-wordmark" aria-label="RanEddie ID home">
           <Image src="/raneddie-logo.png" alt="" width={40} height={32} priority className="account-logo-img" />
